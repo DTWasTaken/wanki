@@ -21,8 +21,8 @@ func FormatCSVLine(sentence, cloze, en, characters, primaryMeaning, primaryReadi
 	sanitizedMeaningMnemonic := SanitizeText(meaningMnemonic)
 	sanitizedReadingMnemonic := SanitizeText(readingMnemonic)
 
-	// Create unique sort field using characters + sentence index
-	sortField := characters + fmt.Sprintf("%d", sentenceIndex)
+	// Remove the 〜 prefix from characters for sort field (but keep original for display)
+	sortField := strings.TrimPrefix(characters, "〜") + fmt.Sprintf("%d", sentenceIndex)
 
 	tags := fmt.Sprintf("WKID:%d WKLevel:%d", resourceID, level)
 	return fmt.Sprintf("%s;%s;%s;;%s;%s;%s;%s;%s;%s;%s;%s;%s", 
@@ -30,8 +30,20 @@ func FormatCSVLine(sentence, cloze, en, characters, primaryMeaning, primaryReadi
 }
 
 func CreateClozeDeletion(vocab, sentence string) string {
-	replacement := "{{c1::" + vocab + "}}"
-	escapedVocab := regexp.QuoteMeta(vocab)
+	// Handle the case where vocab characters start with 〜 (indicates suffix)
+	// For matching purposes, we remove the 〜 prefix, but for display in cloze,
+	// we should show just the base character (not the full vocab with prefix)
+	cleanVocab := strings.TrimPrefix(vocab, "〜")
+	
+	// If the vocab was only the prefix, return the original
+	if cleanVocab == "" {
+		return sentence
+	}
+	
+	// Use the clean vocab for matching but the clean vocab for the replacement
+	// to avoid including the ~ prefix in the cloze deletion
+	replacement := "{{c1::" + cleanVocab + "}}"
+	escapedVocab := regexp.QuoteMeta(cleanVocab)
 	result := regexp.MustCompile(escapedVocab).ReplaceAllString(sentence, replacement)
 	return result
 }
