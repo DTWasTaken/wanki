@@ -21,8 +21,8 @@ func FormatCSVLine(sentence, cloze, en, characters, primaryMeaning, primaryReadi
 	sanitizedMeaningMnemonic := SanitizeText(meaningMnemonic)
 	sanitizedReadingMnemonic := SanitizeText(readingMnemonic)
 
-	// Remove the 〜 prefix from characters for sort field (but keep original for display)
-	sortField := strings.TrimPrefix(characters, "〜") + fmt.Sprintf("%d", sentenceIndex)
+	// Keep the 〜 prefix in the sort field to avoid collisions
+	sortField := characters + fmt.Sprintf("%d", sentenceIndex)
 
 	tags := fmt.Sprintf("WKID:%d WKLevel:%d", resourceID, level)
 	return fmt.Sprintf("%s;%s;%s;;%s;%s;%s;%s;%s;%s;%s;%s;%s", 
@@ -31,8 +31,7 @@ func FormatCSVLine(sentence, cloze, en, characters, primaryMeaning, primaryReadi
 
 func CreateClozeDeletion(vocab, sentence string) string {
 	// Handle the case where vocab characters start with 〜 (indicates suffix)
-	// For matching purposes, we remove the 〜 prefix, but for display in cloze,
-	// we should show just the base character (not the full vocab with prefix)
+	// For matching purposes, we remove the 〜 prefix, but keep the full vocab for display
 	cleanVocab := strings.TrimPrefix(vocab, "〜")
 	
 	// If the vocab was only the prefix, return the original
